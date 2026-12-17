@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <title>MS Controller</title>
 <meta name="claude:search" content="A browser remote for the Zoom MS-50G, MS-60B and MS-70CDR multistomp pedals over a USB cable, using Web MIDI. Shows the real patch names, has six A to F buttons that each call a patch you pick from a dropdown, switches patches, turns each effect slot on and off, moves the effect focus, has tap tempo and a tuner toggle, and backs up patches. A Bluetooth MIDI footswitch can drive it, with a full MIDI map on the page. Dark pedalboard look, no tone or effect editing.">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#15171a;--panel:#1f2226;--line:#30343a;--ink:#eef0f2;--mute:#9aa1a9;--acc:#ff4b3e;--sup:#2bb3a3;--off:#3a3f46}
 *{box-sizing:border-box;min-width:0}
@@ -37,16 +37,24 @@ header h1 small{display:block;font:500 14px Barlow,sans-serif;color:var(--mute)}
 #dot,#btdot{width:12px;height:12px;border-radius:50%;background:var(--off);flex:none}
 #dot.on,#btdot.on{background:var(--sup);box-shadow:0 0 10px var(--sup)}#dot.busy,#btdot.busy{background:#e0b341}
 #status,#btstatus{color:var(--mute);font-size:14px}
-#connect{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
-#connect.on{background:var(--panel);border-color:var(--line);color:var(--ink)}
+#dot{display:none}
+#connect{display:inline-flex;align-items:center;gap:10px;background:linear-gradient(#3b4149,#272b31);border:1px solid #050607;box-shadow:inset 0 1px 0 #5c6570,0 3px 0 #050607;color:var(--ink);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+#connect:active{transform:translateY(2px);box-shadow:inset 0 1px 0 #5c6570,0 1px 0 #050607}
+#connect::before{content:"";width:12px;height:12px;border-radius:50%;background:#5a1a16;box-shadow:inset 0 0 0 1px #0006;flex:none}
+#dot.on~#connect::before{background:var(--sup);box-shadow:0 0 10px var(--sup)}
+#dot.busy~#connect::before{background:#e0b341}
+header h1{text-transform:uppercase;letter-spacing:.02em}header h1 small{text-transform:none;letter-spacing:0}
+.ver{font:400 14px "Share Tech Mono",ui-monospace,monospace;color:#8dffb0;background:#0b140f;border:1px solid #1d3a2a;border-radius:8px;padding:2px 10px}
 #warn{display:none;background:#3a1714;border-bottom:1px solid var(--acc)}
 #warn .wrap{padding-block:12px;font-size:15px}
 .lcd{display:grid;grid-template-columns:56px minmax(0,1fr) 56px auto;gap:10px;align-items:stretch;padding-top:20px}
-.lcd>button{font-size:22px;padding:0}
-.scr{background:#0b0c0d;border:1px solid var(--line);border-radius:14px;display:flex;align-items:center;gap:16px;padding:10px 16px;min-height:84px;cursor:grab;touch-action:pan-y}
-.scr .num{font:700 clamp(40px,9vw,60px)/1 "Barlow Condensed",sans-serif;color:var(--acc)}
-.scr .nm{font:700 clamp(22px,5vw,34px)/1.1 "Barlow Condensed",sans-serif;overflow-wrap:anywhere}
-.scr small{display:block;font:600 12px Barlow,sans-serif;color:var(--mute);letter-spacing:.06em}
+.lcd>button{font-size:22px;padding:0;background:linear-gradient(#3b4149,#272b31);border:1px solid #050607;box-shadow:inset 0 1px 0 #5c6570,0 3px 0 #050607;color:var(--mute)}
+.lcd>button:active{transform:translateY(2px);box-shadow:inset 0 1px 0 #5c6570,0 1px 0 #050607}
+.scr{background:#050a07;border:1px solid #1c2a22;border-radius:14px;box-shadow:inset 0 0 18px #000;display:flex;align-items:center;gap:16px;padding:10px 16px;min-height:84px;cursor:grab;touch-action:pan-y}
+.scr .num,.scr .nm{font:400 clamp(26px,5.5vw,38px)/1.1 "Share Tech Mono",ui-monospace,Menlo,Consolas,monospace;color:#8dffb0;text-shadow:0 0 10px #3dff8a66}
+.scr .num{font-size:clamp(40px,9vw,60px);line-height:1}
+.scr .nm{overflow-wrap:anywhere}
+.scr small{display:block;font:400 12px "Share Tech Mono",ui-monospace,monospace;color:#5fbf80;letter-spacing:.18em;text-shadow:none}
 .slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 @media(min-width:1000px){.slots{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .slot{display:grid;align-content:start;gap:8px;border:1px solid #050607;border-radius:12px;padding:10px;background:linear-gradient(#3b4149,#272b31);box-shadow:inset 0 1px 0 #5c6570,0 3px 0 #050607;transition:box-shadow .15s}
@@ -93,13 +101,20 @@ ol{margin:0;padding-left:20px;font-size:15px}li{margin-bottom:6px}a{color:var(--
   #nav{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;background:#101214;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
   #nav button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;border:0;border-radius:12px;background:transparent;color:var(--mute);font:600 12px Barlow,sans-serif;padding:6px 0}
   #nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-  #nav button[aria-selected=true]{color:var(--ink);background:var(--panel)}#nav button[aria-selected=true] svg{stroke:var(--acc)}
+  #nav button[aria-selected=true]{color:var(--ink);background:#1f2328;box-shadow:inset 0 -3px 0 var(--acc),0 0 0 1px #30343a}#nav button[aria-selected=true] svg{stroke:var(--acc)}
   .lcd{grid-template-columns:48px minmax(0,1fr) 48px}.lcd #perf{grid-column:1/-1}
 }
 /* performance mode */
 body.perf header,body.perf #nav,body.perf [data-pane]:not([data-pane~=play]){display:none!important}
-body.perf .lcd #perf{background:var(--acc);border-color:var(--acc);color:#fff}
-body.perf .slot select{display:none}body.perf .use{height:20vh}body.perf .scr .nm{font-size:clamp(30px,8vw,64px)}
+body.perf .lcd{grid-template-columns:72px minmax(0,1fr) 72px 100px;padding-top:max(8px,env(safe-area-inset-top,0px))}
+body.perf .lcd #perf{grid-column:auto;background:linear-gradient(#ff6a5e,#d9261b);border:1px solid #5a0f0a;color:#fff;font-weight:600;letter-spacing:.06em;box-shadow:inset 0 1px 0 #ff9a90,0 3px 0 #5a0f0a}
+body.perf .scr{min-height:64px}
+body.perf section[data-pane=play]:not(.lcd){padding-top:8px!important;padding-bottom:8px}
+body.perf .slots{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);height:calc(100dvh - 120px)}
+body.perf .slot{padding:6px;align-content:stretch}
+body.perf .slot select{display:none}
+body.perf .use{height:100%;grid-template-rows:1fr auto}
+body.perf .use .big{font-size:clamp(48px,16vh,140px);line-height:1}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -163,6 +178,26 @@ body.perf .slot select{display:none}body.perf .use{height:20vh}body.perf .scr .n
   <p class="note">PC numbering only applies in MIDISTOMP mode and must match the pedal's MIDI menu (PC START NO.). It is detected automatically each time you connect; change it by hand only if patch numbers still look shifted, which re-reads the names.</p>
 </div></section>
 
+<section class="wrap" data-pane="info"><details class="fold card" id="whatsnew">
+  <summary><h2>What's new</h2><span class="ver">v1.0003</span></summary>
+  <div class="fbody">
+    <p class="note"><b>1.0003</b></p>
+    <ul class="note" style="margin:0 0 8px;padding-left:20px">
+      <li>Look matched to X-One: green display, raised buttons, collapsible Info cards and a red outline on the active tab.</li>
+      <li>Performance mode: one row with previous, display, next and EXIT, then the six A–F buttons filling the screen in a 3 by 2 grid.</li>
+    </ul>
+    <p class="note"><b>1.0002</b></p>
+    <ul class="note" style="margin:0 0 8px;padding-left:20px">
+      <li>Six A–F patch buttons on Play, each with its own dropdown. They light up when their patch is active.</li>
+      <li>Tuner and Tap tempo can be assigned to any A–F button from its dropdown.</li>
+      <li>PC numbering is detected when you connect, so pedal patch 1 matches list number 1 and patch 50 works.</li>
+      <li>MIDISTOMP mode: effects, patch up/down and tap tempo use MIDI CC, with no patch rewrite.</li>
+      <li>No identity request, so custom firmware connects. Live sync moved to the Pedal tab.</li>
+      <li>The big TAP box, the Focus/Tuner/Refresh box and the six effect buttons are gone from Play.</li>
+    </ul>
+    <p class="note"><b>1.0001</b> First version: patches, effect on/off, focus, tap tempo, tuner, store, rename, Bluetooth footswitch.</p>
+  </div>
+</details></section>
 <section class="wrap map" data-pane="info"><details class="fold card" id="f-map">
   <summary><h2>MIDI map</h2><span class="note">What a footswitch can send to this page</span></summary>
   <div class="fbody">
@@ -171,8 +206,9 @@ body.perf .slot select{display:none}body.perf .use{height:20vh}body.perf .scr .n
   <div style="overflow-x:auto"><table id="map"></table></div>
   </div>
 </details></section>
-<section class="wrap cols" data-pane="info">
-  <div class="card"><h2>Setup</h2>
+<section class="wrap" data-pane="info"><details class="fold card" id="f-setup">
+  <summary><h2>Setup</h2></summary>
+  <div class="fbody">
     <ol>
       <li>Plug the pedal into the computer or Android phone with a USB data cable.</li>
       <li>Close the Zoom patch editor or any other MIDI app first; only one program should talk to the pedal.</li>
@@ -181,15 +217,16 @@ body.perf .slot select{display:none}body.perf .use{height:20vh}body.perf .scr .n
     </ol>
     <p class="note">Chrome on Android only allows this from an https address. Put the file on a free host such as Netlify Drop or GitHub Pages and open that link.</p>
     <p class="note">Built on the MIDI work in <a href="https://github.com/g200kg/zoom-ms-utility">zoom-ms-utility</a> by g200kg (MIT). Not made or supported by Zoom.</p>
-    <h2 style="margin-top:6px">What's new</h2>
-    <p class="note"><b>1.0001</b> First version: patches, effect on/off, focus, tap tempo, tuner, store, rename, Bluetooth footswitch. No identity request.</p>
   </div>
-  <div class="card"><h2>Log</h2>
+</details></section>
+<section class="wrap" data-pane="info"><details class="fold card" id="f-log">
+  <summary><h2>Log</h2></summary>
+  <div class="fbody">
     <div class="row"><button id="copy" class="pw">Copy</button><button id="clr" class="pw">Clear</button></div>
     <label class="chk"><input type="checkbox" id="raw"> Show raw bytes</label>
     <pre id="log"></pre>
   </div>
-</section>
+</details></section>
 
 <nav id="nav" role="tablist" aria-label="Sections">
   <button role="tab" data-tab="play"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><circle cx="12" cy="9" r="2.5"/><path d="M9 16h6"/></svg>Play</button>
